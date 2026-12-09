@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classify</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/png" href="/images/logo.png">
+    <link rel="stylesheet" href="classify.css">
+
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header-bar">
+        <h1 class="header-title">Classify</h1>
+        <nav class="filter-nav" id="filter-nav">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="urgent">Urgent</button>
+            <button class="filter-btn" data-filter="attention">Attention</button>
+            <button class="filter-btn" data-filter="relaxed">Relaxed</button>
+        </nav>
+        <div style="width:120px;"></div>
+    </header>
+
+    <!-- Empty state hint -->
+    <div class="empty-hint" id="empty-hint">
+        <p>nenhuma tarefa criada ainda</p>
+    </div>
+
+    <!-- Board -->
+    <main class="board" id="board"></main>
+
+    <!-- Botão + central -->
+    <div class="fab-center">
+        <button class="fab-btn" id="fab-add" title="Nova Tarefa">
+            <svg fill="none" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Modal de Criação / Edição -->
+    <div class="modal-overlay" id="task-modal">
+        <div class="modal-box">
+            <h2 class="modal-title" id="modal-title-text">Nova Tarefa</h2>
+            <form id="task-form" onsubmit="handleSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label" for="task-title">Título</label>
+                    <input type="text" class="form-input" id="task-title" required placeholder="Ex: Edição de vídeo com Claude" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="task-desc">Descrição</label>
+                    <textarea class="form-input" id="task-desc" placeholder="Detalhes da tarefa..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Classificação</label>
+                    <div class="status-selector" id="status-selector">
+                        <button type="button" class="status-option" data-status="urgent">
+                            <span class="dot"></span> Urgent
+                        </button>
+                        <button type="button" class="status-option" data-status="attention">
+                            <span class="dot"></span> Attention
+                        </button>
+                        <button type="button" class="status-option selected" data-status="relaxed">
+                            <span class="dot"></span> Relaxed
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-confirm" id="modal-submit-btn">Criar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Leitura -->
+    <div class="modal-overlay" id="read-modal">
+        <div class="modal-box read-modal-box">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:0.5rem;">
+                <div style="flex:1;">
+                    <h3 class="read-title" id="read-title"></h3>
+                    <span class="read-status" id="read-status"></span>
+                </div>
+                <button onclick="closeReadModal()" style="background:none; border:none; cursor:pointer; color:#999; padding:4px; flex-shrink:0; transition:color 0.15s;" onmouseover="this.style.color='#333'" onmouseout="this.style.color='#999'">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="read-desc" id="read-desc"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-cancel" onclick="closeReadModal()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu (clique direito) -->
+    <div class="context-menu" id="context-menu">
+        <button class="context-item" id="ctx-edit">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+            </svg>
+            Editar
+        </button>
+        <button class="context-item danger" id="ctx-delete">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+            </svg>
+            Excluir
+        </button>
+    </div>
+
+    <script src="classify.js"></script>
+</body>
+</html>
